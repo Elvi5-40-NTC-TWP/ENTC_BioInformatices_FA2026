@@ -17,7 +17,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{booktabs} % For professional quality lines
 \usepackage{siunitx}  % For alignment of numbers and percentages
-\usepackage{threeparttable}
+\usepackage{threeparttable, indentfirst}
 
 \usepackage{multicol} % Enables two-column layout
 \usepackage{caption} % Allows for \captionof outside of float environments
@@ -160,6 +160,8 @@
 \end{figure}
 
 \clearpage
+
+\subsection*{\textbf{Tables}}
 
 % --- PCA Eigenvalues, Sample Coordinates, and Top SNP Loadings ---
 
@@ -348,7 +350,11 @@
     \end{minipage}
 \end{table}
 
-\newpage 
+\subsection*{\textbf{Summary}}
+
+\par \indent Out of the 28 bio-samples, the pipeline was able to process just 11 samples. Although the sample size was less than ideal, the pipeline was able to identified two clusters/populations. The first cluster (green) contained the following samples: SRR33471931, SRR33471933, and SRR33471934; whilst the rest are in the second cluster (orange). Furthermore, the first cluster was relatively and notably tighter packed compared to the second cluster as indicated by two of the three samples in the first cluster having relatively very little ancestry to the second cluster; whilst the second cluster can be considered either as a single cluster in the prospective of the second principal components with a single visible outlier -- sample SRR33471935, or a weakly held cluster -- perhaps up to smaller three cluster -- in the third principal components' point of view. In support of the visual analysis of the second cluster, samples SRR33471930 and SRR33471939 have about 15-20\% shared ancestry with the first cluster, and sample SRR33471940 had the most shared ancestry with cluster one -- around 30\%.
+
+\par \indent In regard to the statistical aspects of the samples and generated data and assuming an $\alpha = 0.05$, one shall not use this data in any statistical methods/testing that required any form of normal -- in other words Gaussian -- distribution as one of its assumptions. Aside from that, the data did have common variance -- other words being the same variance, there is equal variance/spread around the clusters' centroids, the top twenty SNP sites have first principal component weights uniformly and tightly ranging from about $15.8\cdot10^{-3}$ to $17\cdot10^{-3}$, and there is at least one mean in the clusters' mean vectors that is different between the two.
 
 \begin{center}
     \textbf{\large Discussion}
