@@ -98,13 +98,13 @@
 \begin{center}
     \textbf{\large Introduction}
 \end{center}
-\par
-
-\newpage
+\par \indent The main focus of this experience is to see if there are any population genetics data one can extract from a selected bio-project whilst only having a relatively small disk/secondary storage -- such as hard drive or solid state drive -- space to do so. The selected bio-project's bio-samples were from a subspecies of Orzya sativa, "Asian cultivated rice", known Oryza sativa \textit{Japonica} -- other words "Japanese rice", and the reason for choosing this bio-project is that Cammeo and Osmancik -- the cultivators of said subspecies -- aren't present in any publicly known genetic database such as the NCBI (BioProject: PRJNA1257286; Oryza sativa (Asian cultivated rice); Trujillo Chairez, E. N., Meje, M. A. R., \ldots). \\
+\indent As aside, Osmancik and Cammeo are both commercial Turkish rice cultivators that is most known for data science and machine learning due to being very morphological similar (Rice (Cammeo and Osmancik); Trujillo Chairez, E. N., Meje, M. A. R., \ldots); the only morphological difference that was found was Cammeo being notably larger than Osmancik in all aspects expect for extent aspect -- barely though (Trujillo Chairez, E. N., Meje, M. A. R., \ldots). \\
+\indent Given the relevant importance and the stated relatively uniquely similar, yet different morphology of these two rice cultivators, one might reasonably think that they had been catalogued prior, but as already mentioned, they aren't. So this experience would be used to not only to justify/motivate others to aid in and add to the catalogue of known species and subspecies, but also encourage more fund towards more resource/tool funding to aid in these endeavors and other dry laboratories that need large amount of disk space and compute power.
 
 \begin{center}
     \textbf{\large Material \& Methodology}
-\end{center}
+\end{center} \vspace{-3em}
 \subsection*{\textbf{Overview}}
 \par \indent The bio-project used in this analysis had 28 Oryza sativa \textit{Japonica} -- the chosen subspecies -- bio-samples with each bio-sample in the range of 6-8 gigabases and 1-2.5 gigabytes in size, and the main focus of this bio-project was using these bio-samples to identity regulators in potassium regulation using two different concentrations of potassium (BioProject: PRJNA1257286). \\
 \indent In regard to the pipeline, it was constructed with a controller-module architecture -- a controller with two modules; where there is a single a shell script would gather the *.sra files prior to packaging them into an array to send off to 28 independent jobs for the general preparation module to convert into sorted *.bam files that would be processed by into several outputs by ANGSD and PCANGSD such as the covariance matrix (Korneliussen, T. S.; Meisner, J.). After that, those outputs would be downloaded onto the experimenter's local machine, and they would be processed by a separate population analysis script that used the following statistical techniques: principal component analysis, checking for common key assumptions -- normality and common variance, using either PERMANOVA or MANOVA based on the assumptions, and multivariate dispersion. Here are the aforementioned scripts:
@@ -122,12 +122,19 @@
 
 \subsection*{\textbf{General Preparation Module}}
 
-\par \indent In this module, each job goes through a three-step process. The first step being the worked upon *.sra file would be processed by fasterq-drump, and then the *.fastq file gets gzip into an *.fastq.gz (\textit{"SRA Toolkit"}); as the second step of the process -- fastqc and fastp-- are able to utilize those compressed files as well as their uncompressed counterparts, *.fastq, for quality control -- fastqc, and trimming and filtering -- fastp (\textit{"FastQC: A"}; "fastp: An"). Finally, those trimmed *.fastq.gz files are aligned by bwa-mem2, turned into *.bam files, and sorted and indexed by samtools into *.sorted.bam files ("Twelve years of SAMtools").
+\par \indent In this module, each job goes through a three-step process. The first step being the worked upon *.sra file would be processed by fasterq-drump, and then the *.fastq file gets gzip into an *.fastq.gz (\textit{"SRA Toolkit"}); as the second step of the process -- fastqc and fastp-- are able to utilize those compressed files as well as their uncompressed counterparts, *.fastq, for quality control -- fastqc, and trimming and filtering -- fastp (\textit{"FastQC: A"}; "fastp: An"). Finally, those trimmed *.fastq.gz files are aligned by bwa-mem2 using the "AGIS1.0" "GenBank assembly" reference genome, turned into *.bam files, and sorted and indexed by samtools into *.sorted.bam files (GenBank accession GCA\_034140825.1; Shang et al., 2023; "Twelve years of SAMtools").
 \par \indent Along the way, all unnecessary and unused files are deleted after each step to persevere space for each job and other peers using the communal space as well.
 
 \subsection*{\textbf{Population Analysis Preparation Module}}
 
+\par \indent After generating those *.sorted.bam files, this module re-index the reference genome, and chain the generated *.sorted.bam files into a text file; afterward in making said text file, ANGSD process that list chromosome by chromosome to use as little space it can -- in addition no tabulation of genes to further space usage, and PCANGSD uses the output from ANGSD to produce files such as the *.cov file (Korneliussen, T. S.; Meisner, J.). 
+
+\par \indent Whilst this portion of the pipeline was computing the information, the *.sorted.bam files aren't deleted as an insurance if the process does fail.
+
 \subsection*{\textbf{Population Analysis}}
+
+\par \indent Once the PCAngsd outputs were downloaded locally, the R script -- Elvis-NTC-Population\_\allowbreak Analysis\_Stats.r  -- aligned the 11 surviving sample IDs from the bam list text file with the covariance matrix, SNP weights, and $K = 2$ admixture proportions, assigned each accession to an inferred cluster based on majority ancestry probability, and ran an eigen-decomposition to extract principal components and rank the top PC1 SNP weights while generating the ordination, loading, and admixture plots (Korneliussen, T. S.; Meisner, J.; Trujillo Chairez, "ENTC\_Bio"). \\
+\indent From there, the script checked multivariate and univariate normality on PC1 and PC2 via \texttt{MVN::mvn()}, tested homogeneity of covariance matrices across the two inferred clusters using Box's M test (\texttt{heplots::boxM()}), and evaluated cluster differentiation and multivariate dispersion using PERMANOVA (\texttt{vegan::adonis2()}) and \texttt{betadisper()} on the scaled PC1--PC3 Euclidean distance matrix (Fox, J.; Korkmaz, S.; Oksanen, J.).
 
 \newpage
 
@@ -376,12 +383,19 @@
 
 \par \indent Out of the 28 bio-samples, the pipeline was able to process just 11 samples. Although the sample size was less than ideal, the pipeline was able to identified two clusters/populations. The first cluster (green) contained the following samples: SRR33471931, SRR33471933, and SRR33471934; whilst the rest are in the second cluster (orange). Furthermore, the first cluster was relatively and notably tighter packed compared to the second cluster as indicated by two of the three samples in the first cluster having relatively very little ancestry to the second cluster; whilst the second cluster can be considered either as a single cluster in the prospective of the second principal components with a single visible outlier -- sample SRR33471935, or a weakly held cluster -- perhaps up to smaller three cluster -- in the third principal components' point of view. In support of the visual analysis of the second cluster, samples SRR33471930 and SRR33471939 have about 15-20\% shared ancestry with the first cluster, and sample SRR33471940 had the most shared ancestry with cluster one -- around 30\%.
 
-\par \indent In regard to the statistical aspects of the samples and generated data and assuming an $\alpha = 0.05$, one shall not use this data in any statistical methods/testing that required any form of normal -- in other words Gaussian -- distribution as one of its assumptions. Aside from that, the data did have common variance -- other words being the same variance, there is equal variance/spread around the clusters' centroids, the top twenty SNP sites have first principal component weights uniformly and tightly ranging from about $15.8\cdot10^{-3}$ to $17\cdot10^{-3}$, and there is at least one mean in the clusters' mean vectors that is different between the two.
+\par \indent In regard to the statistical aspects of the samples and generated data and assuming an $\alpha = 0.05$, one shall not use this data in any statistical methods/testing that required any form of normal -- in other words Gaussian -- distribution as one of its assumptions. Aside from that, the data did have common variance -- other words being the same variance, there is equal variance/spread around the clusters' centroids, the top twenty SNP sites have first principal component weights uniformly and tightly ranging from about $15.8\cdot10^{-3}$ to $17\cdot10^{-3}$, and there is at least one mean in the clusters' mean vectors that is different.
 
 \begin{center}
     \textbf{\large Discussion}
 \end{center}
-\par
+
+\par \indent Given the generated results from the pipeline and those 11 samples, there is definitely some form of different population within this instance of Oryza sativa \textit{Japonica}; on top of that, it was reasonable to suspect not all the 28 samples would be able to be process given that little communal disk space.
+
+\par \indent But at the same though, it would be some form of further motivation to genetic catalogue more publicly innocuous -- hide-in-plain sight/not thought of as deeply -- species such as Oryza sativa and its ever-growing count of subspecies. Because given the current and worsening state of the global climate and the international community, there is an urgent need to collect, catalogue, and stored many species prior to their extinction as it's impossible to resurrect any extincted species as exactly they were prior to their extinction, and there is one international project, the "Svalbard Global Seed Vault", that is carrying out this duty with many of Earth's plant seeds -- both publicly or privately known (Crop Trust [Internet]).
+
+\par \indent However, this does raise a question regarding whether genetically engineered crops by private entities such as companies are forced to submit their own creation -- out of pocket or with needed financial help -- to be genetic catalogue and be publicly available on most public genetic database if there is enough genetic or contextual significance to warrant to said cataloguing of said crop(s). As previous mentioned, there is no easily accessed or known public genetic record of Cammeo and Osmancik on NCBI database (Trujillo Chairez, E. N., Meje, M. A. R., \ldots). "Purple Tomato$^{\text{TM}}$" and "BRS Violeta" are potentially great exemplary crops to demonstrate this question and lack of catalogue demonstrated by the two aforementioned rice due to being created in the private sector rather the public sector (Canadian Biotechnology; Carla Valéria).
+
+\par \indent Finally, this experience can be used to justify to increase resource allocation for research equipment -- from wet lab tools such as CRISPR kits to larger storage super-computers, and highlight the importance of maintaining one's disk usage out of respect for one's colleagues and fellow researchers.
 
 % =========================================================================
 % --- REFERENCES ---
@@ -401,6 +415,13 @@
 
 \par\hangindent=0.5in
 \noindent Agricultural Genomics Institute at Shenzhen. (2023). \textit{Oryza sativa Japonica Group genome assembly AGIS1.0} (GenBank Assembly Accession GCA\_034140825.1) [Genome assembly]. National Center for Biotechnology Information. \\ https://www.ncbi.nlm.nih.gov/datasets/genome/GCA\_\allowbreak034140825.1/
+
+\par\hangindent=0.5in
+\noindent Canadian Biotechnology Action Network. (n.d.). The genetically engineered “Purple Tomato”™. https://cban.ca/gmos/products/not-on-the-market/tomato/purple-tomato/
+
+\par\hangindent=0.5in
+\noindent Carla Valéria da Silva Padilha, Gabriela Aquino Miskinis, Marcelo Eduardo Alves Olinda de Souza, Giuliano Elias Pereira, Débora de Oliveira, Marilde Terezinha Bordignon-Luiz, Marcos dos Santos Lima, Rapid determination of flavonoids and phenolic acids in grape juices and wines by RP-HPLC/DAD: Method validation and characterization of commercial products of the new Brazilian varieties of grape, Food Chemistry, Volume 228, 2017, Pages 106-115, ISSN 0308-8146, https://doi.org/10.1016/j.foodchem.2017.01.137.
+
 
 \par\hangindent=0.5in
 \noindent Chen, S., Zhou, Y., Chen, Y., \& Gu, J. (2018). fastp: An ultra-fast all-in-one FASTQ preprocessor. \textit{Bioinformatics}, 34(17), i884--i890. https://doi.org/10.1093/bioinformatics/bty560
@@ -436,7 +457,13 @@
 \noindent National Center for Biotechnology Information. (2026). \textit{SRA Toolkit} [Computer software]. U.S. National Library of Medicine. https://github.com/ncbi/sra-tools
 
 \par\hangindent=0.5in
+\noindent National Center for Biotechnology Information (2026). PubChem Taxonomy Summary for Taxonomy 4530, Oryza sativa (Asian cultivated rice). Retrieved December 2, 2026 from https://pubchem.ncbi.nlm.nih.gov/taxonomy/Oryza-sativa.
+
+\par\hangindent=0.5in
 \noindent Oksanen, J., Simpson, G. L., Blanchet, F. G., Kindt, R., Legendre, P., Minchin, P. R., O'Hara, R. B., Solymos, P., Stevens, M. H. H., Szoecs, E., Wagner, H., Barbour, M., Bedward, M., Bolker, B., Borcard, D., Carvalho, G., Chirico, M., De Caceres, M., Durand, S., \ldots{} Weedon, J. (2024). \textit{vegan: Community ecology package} (R package). Comprehensive R Archive Network (CRAN). https://CRAN.R-project.org/package=vegan
+
+\par\hangindent=0.5in
+\noindent Rice (Cammeo and Osmancik) [Dataset]. (2019). UCI Machine Learning Repository. \\ https://doi.org/10.24432/C5MW4Z.
 
 \par\hangindent=0.5in
 \noindent R Core Team. (2026). \textit{R: A language and environment for statistical computing}. R Foundation for Statistical Computing. https://www.R-project.org/
@@ -451,7 +478,7 @@
 \noindent Vasimuddin, M., Misra, S., Li, H., \& Aluru, S. (2019). Efficient architecture-aware acceleration of BWA-MEM for multicore systems. In \textit{2019 IEEE International Parallel and Distributed Processing Symposium (IPDPS)} (pp. 314--324). IEEE.  \\ https://doi.org/10.1109/IPDPS.2019.00041
 
 \par\hangindent=0.5in
-\noindent Trujillo Chairez, E. N., Meje, M. A. R., Betancourt, A., \& Bhakta, D. N. (2026). \textit{[Multivariate Statistics Project Title Pending]} [Unpublished manuscript]. University of Houston.
+\noindent Trujillo Chairez, E. N., Meje, M. A. R., Betancourt, A., \& Bhakta, D. N. (December 4th, 2026). \textit{Multivariate Statistical Based Analysis of Morphological Differences Between Cammeo and Osmanick Rice}. Fall 2026, MATH 4339, section 14484, Multivariate Statistics. University of Houston.
 
 \par\hangindent=0.5in
 \noindent Trujillo Chairez, E. N. (2026, December 2). \textit{ENTC\_BioInformatices\_FA2026} [Computer software repository]. GitHub. \\ https://github.com/Elvi5-40-NTC-TWP/ENTC\_\allowbreak BioInformatices\_\allowbreak FA2026
